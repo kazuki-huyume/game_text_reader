@@ -18,6 +18,14 @@
     "remove_ruby": true,
     "ruby_height_ratio": 0.2
   },
+  "hotkeys": {
+    "enabled": true,
+    "line1": "F1",
+    "line2": "F2",
+    "center": "F3",
+    "both": "F4",
+    "stop": "Escape"
+  },
   "active_preset": "ポケモンZA",
   "presets": {
     "デフォルト": {

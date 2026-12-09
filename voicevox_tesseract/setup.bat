@@ -25,7 +25,7 @@ if not exist ".venv" (
 
 echo パッケージをインストールしています...
 ".venv\Scripts\python.exe" -m pip install --upgrade pip
-".venv\Scripts\python.exe" -m pip install mss pillow numpy pytesseract requests pyinstaller
+".venv\Scripts\python.exe" -m pip install mss pillow numpy pytesseract pyinstaller
 
 if errorlevel 1 (
     echo [エラー] パッケージのインストールに失敗しました。
@@ -36,5 +36,5 @@ if errorlevel 1 (
 echo.
 echo [完了] 環境構築が完了しました。
 echo ※ VOICEVOX（または VOICEVOX ENGINE）を起動した状態で実行してください。
-echo ※ Tesseract-OCR 本体（および日本語データ jpn.traineddata）のパスも config.json でご確認ください。
+echo ※ Tesseract-OCR 本体（および日本語データ jpn.traineddata）のパスと hotkeys 設定も config.json でご確認ください。
 pause

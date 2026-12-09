@@ -47,6 +47,14 @@ DEFAULT_CONFIG = {
         "remove_ruby": True,
         "ruby_height_ratio": 0.55,
     },
+    "hotkeys": {
+        "enabled": True,
+        "line1": "F1",
+        "line2": "F2",
+        "center": "F3",
+        "both": "F4",
+        "stop": "Escape",
+    },
     "active_preset": "デフォルト",
     "presets": {
         "デフォルト": {
@@ -262,7 +270,7 @@ class GameTextOCRApp:
         self.preset_var = tk.StringVar(value=self.config.get("active_preset", "デフォルト"))
         self.status_var = tk.StringVar(value="準備完了")
 
-        # 縮小モード状態（True: 読み上げ・モード切替のみの5ボタン画面）
+        # 縮小モード状態（True: 読み上げ・モード切替のみの画面）
         self.compact_mode_var = tk.BooleanVar(value=False)
         self.mode_toggle_text_var = tk.StringVar(value="縮小モード")
 
@@ -272,6 +280,7 @@ class GameTextOCRApp:
 
         self._build_ui()
         self._load_active_preset_to_vars()
+        self._bind_hotkeys()
         self.root.protocol("WM_DELETE_WINDOW", self._on_close)
 
     def _load_config(self) -> dict:
@@ -320,6 +329,73 @@ class GameTextOCRApp:
             speed_scale=vv_cfg.get("speed_scale", 1.1),
             timeout=vv_cfg.get("timeout", 15.0),
         )
+
+    def _is_window_topmost_active(self) -> bool:
+        """自ウィンドウが現在アクティブ（最前面でフォーカス保持中）かを判定する"""
+        try:
+            if self.root.state() in ("iconic", "withdrawn"):
+                return False
+            return self.root.focus_displayof() is not None
+        except Exception:
+            return False
+
+    def _bind_hotkeys(self):
+        """config.json の hotkeys 設定に基づき、ウィンドウ最前面時のキー操作を登録する"""
+        hk_cfg = self.config.get("hotkeys", {})
+        if not hk_cfg.get("enabled", True):
+            return
+
+        action_map = {
+            "line1": lambda: self._run_read_mode("line1"),
+            "line2": lambda: self._run_read_mode("line2"),
+            "center": lambda: self._run_read_mode("center"),
+            "both": lambda: self._run_read_mode("both"),
+            "stop": self._stop_speaking,
+        }
+
+        for action_key, callback in action_map.items():
+            key_name = str(hk_cfg.get(action_key, "")).strip()
+            if not key_name:
+                continue
+            tk_seq = self._to_tk_key_sequence(key_name)
+            if not tk_seq:
+                continue
+
+            def _handler(event, cb=callback):
+                if self._is_window_topmost_active():
+                    cb()
+                    return "break"
+                return None
+
+            try:
+                self.root.bind_all(tk_seq, _handler)
+            except tk.TclError:
+                pass
+
+    @staticmethod
+    def _to_tk_key_sequence(key_name: str) -> str:
+        """設定文字列（例: 'F1', 'Escape', 'Space', 'a'）を Tkinter キーイベント表記へ変換する"""
+        k = key_name.strip()
+        if not k:
+            return ""
+        lower = k.lower()
+        specials = {
+            "esc": "<Escape>",
+            "escape": "<Escape>",
+            "space": "<space>",
+            "enter": "<Return>",
+            "return": "<Return>",
+            "tab": "<Tab>",
+        }
+        if lower in specials:
+            return specials[lower]
+        if re.fullmatch(r"f([1-9]|1[0-2])", lower):
+            return f"<{lower.upper()}>"
+        if len(k) == 1:
+            return f"<Key-{k}>"
+        if k.startswith("<") and k.endswith(">"):
+            return k
+        return f"<{k}>"
 
     def _get_current_regions_from_ui(self) -> dict:
         result = {}
@@ -684,7 +760,7 @@ class GameTextOCRApp:
         self.status_var.set("読み上げを停止しました")
 
     def _toggle_compact_mode(self):
-        """縮小モード（読み上げ4種＋停止＋モード切替の5ボタンのみ）と通常画面を切り替える"""
+        """縮小モード（読み上げ4種＋停止＋モード切替の画面）と通常画面を切り替える"""
         to_compact = not self.compact_mode_var.get()
         self.compact_mode_var.set(to_compact)
 
@@ -714,7 +790,7 @@ class GameTextOCRApp:
         self.main_frame = ttk.Frame(self.root, padding=12)
         self.main_frame.pack(fill=tk.BOTH, expand=True)
 
-        # --- 縮小モード用フレーム（読み上げ4種＋停止＋モード切替の5ボタンのみ） ---
+        # --- 縮小モード用フレーム ---
         self.compact_frame = ttk.Frame(self.main_frame)
         c_btn_opts = {"padding": (8, 5)}
         ttk.Button(
@@ -737,7 +813,6 @@ class GameTextOCRApp:
         ).pack(fill=tk.X, pady=(4, 2))
 
         # --- 通常画面用セクション ---
-        # 1. プリセット＆VOICEVOX話者設定エリア
         self.preset_frame = ttk.LabelFrame(self.main_frame, text="範囲プリセット・VOICEVOX設定", padding=8)
 
         ttk.Label(self.preset_frame, text="プリセット:").pack(side=tk.LEFT, padx=(0, 6))
@@ -761,7 +836,6 @@ class GameTextOCRApp:
             self.preset_frame, from_=0, to=999, textvariable=self.speaker_id_var, width=6
         ).pack(side=tk.LEFT)
 
-        # 2. 範囲指定エリア（1行目 / 2行目 / 中央）
         self.region_frame = ttk.LabelFrame(self.main_frame, text="OCR範囲設定（X, Y, 幅, 高さ）", padding=8)
 
         rows = [
@@ -785,7 +859,6 @@ class GameTextOCRApp:
                 command=lambda k=key, lbl=jp_label: self._open_overlay_selector(k, lbl),
             ).pack(side=tk.LEFT, padx=(12, 0))
 
-        # 3. 画像処理・ルビ除去設定エリア
         self.img_frame = ttk.LabelFrame(self.main_frame, text="画像補正・ルビ除去設定", padding=8)
 
         top_img_row = ttk.Frame(self.img_frame)
@@ -827,7 +900,6 @@ class GameTextOCRApp:
         ).pack(side=tk.LEFT, padx=4)
         ttk.Label(bot_img_row, textvariable=self.ruby_ratio_var, width=5).pack(side=tk.LEFT)
 
-        # 4. 読み上げ操作ボタン（4種 + 停止 + 縮小モード切替）
         self.action_frame = ttk.LabelFrame(self.main_frame, text="OCR抽出＆読み上げ", padding=10)
 
         btn_style = {"padding": (10, 8)}
@@ -850,13 +922,11 @@ class GameTextOCRApp:
             self.action_frame, textvariable=self.mode_toggle_text_var, command=self._toggle_compact_mode, padding=(8, 8)
         ).pack(side=tk.LEFT, padx=(3, 0))
 
-        # 5. 抽出テキスト表示エリア
         self.result_frame = ttk.LabelFrame(self.main_frame, text="抽出結果テキスト", padding=8)
 
         self.result_text = tk.Text(self.result_frame, height=8, wrap=tk.WORD, font=("Meiryo UI", 11))
         self.result_text.pack(fill=tk.BOTH, expand=True)
 
-        # 6. ステータスバー
         self.status_bar = ttk.Label(self.main_frame, textvariable=self.status_var, relief=tk.SUNKEN, anchor=tk.W)
 
         self.full_sections = [

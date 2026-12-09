@@ -13,9 +13,8 @@ echo ==================================================
 
 "%PY_EXE%" -m PyInstaller --noconfirm --onedir --windowed ^
     --name "GameTextOCRReader" ^
-    --hidden-import "win32com.client" ^
-    --hidden-import "pyttsx3.drivers" ^
-    --hidden-import "pyttsx3.drivers.sapi5" ^
+    --collect-all "mss" ^
+    --hidden-import "PIL._tkinter_finder" ^
     main.py
 
 if errorlevel 1 (
