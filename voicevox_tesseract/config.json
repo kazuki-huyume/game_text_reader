@@ -1,0 +1,64 @@
+{
+  "tesseract": {
+    "tesseract_cmd": "C:\\Program Files\\Tesseract-OCR\\tesseract.exe",
+    "lang": "jpn",
+    "psm": 7,
+    "oem": 3
+  },
+  "voicevox": {
+    "base_url": "http://127.0.0.1:50021",
+    "speaker_id": 3,
+    "speed_scale": 1.1,
+    "timeout": 15.0
+  },
+  "image_processing": {
+    "contrast": 0.5,
+    "padding": 12,
+    "scale_factor": 2.0,
+    "remove_ruby": true,
+    "ruby_height_ratio": 0.2
+  },
+  "active_preset": "ポケモンZA",
+  "presets": {
+    "デフォルト": {
+      "line1": {
+        "left": 200,
+        "top": 780,
+        "width": 1520,
+        "height": 85
+      },
+      "line2": {
+        "left": 200,
+        "top": 870,
+        "width": 1520,
+        "height": 85
+      },
+      "center": {
+        "left": 300,
+        "top": 420,
+        "width": 1320,
+        "height": 180
+      }
+    },
+    "ポケモンZA": {
+      "line1": {
+        "left": 946,
+        "top": 516,
+        "width": 449,
+        "height": 31
+      },
+      "line2": {
+        "left": 943,
+        "top": 544,
+        "width": 448,
+        "height": 42
+      },
+      "center": {
+        "left": 941,
+        "top": 516,
+        "width": 458,
+        "height": 66
+      }
+    }
+  }
+}
